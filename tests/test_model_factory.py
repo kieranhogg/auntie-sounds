@@ -7,10 +7,12 @@ import json
 
 import pytest
 
-from auntie_sounds.model_factory import ModelFactory
+from auntie_sounds.exceptions import MissingFieldsError
+from auntie_sounds.model_factory import ModelFactory, convert_between_types
 from auntie_sounds.models import (
     Category,
     Collection,
+    Duration,
     LiveStation,
     Network,
     Playlist,
@@ -336,3 +338,13 @@ class TestUnparseableNestedObjects:
             }
         )
         assert episode.duration is None
+
+
+class TestMissingFields:
+    def test_missing_required_field_is_named(self):
+        """A response without a required field raises MissingFieldsError with the missing field."""
+        with pytest.raises(
+            MissingFieldsError, match="Duration is missing label"
+        ) as raised:
+            convert_between_types({"value": 1800}, Duration)
+        assert raised.value.missing == ["label"]

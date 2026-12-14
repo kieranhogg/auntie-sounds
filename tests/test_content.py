@@ -548,3 +548,21 @@ class TestGetByPid:
         item = await mock_content.get_by_pid("m002wx92")
 
         assert item.progress.value == 41
+
+
+class TestGetVpidFromPid:
+    async def test_version_is_found_once_the_episode_is_available(
+        self, mock_content, monkeypatch
+    ):
+        """An episode looked up before it was available is requested again afterwards."""
+        available = _load("PROGRAMME_FROM_PID.json")
+        not_yet_available = copy.deepcopy(available)
+        del not_yet_available["data"][0]["availability"]
+        monkeypatch.setattr(
+            mock_content.requests,
+            "get_json_response",
+            AsyncMock(side_effect=[not_yet_available, available]),
+        )
+
+        assert await mock_content.get_vpid_from_pid("m003169g") is None
+        assert await mock_content.get_vpid_from_pid("m003169g") == "p0p78bd4"
