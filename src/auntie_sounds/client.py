@@ -41,9 +41,10 @@ def _default_cookie_file(username: str | None) -> Path:
 class SoundsClient:
     """A client to interact with the Sounds API."""
 
-    SERVICES = frozenset(
+    _STARTED_ATTRS = frozenset(
         [
             "auth",
+            "cookie_store",
             "content",
             "owners",
             "personal",
@@ -230,7 +231,7 @@ class SoundsClient:
         logger.debug("Session closed.")
 
     def __getattr__(self, name):
-        if name in self.SERVICES:
+        if name in self._STARTED_ATTRS:
             raise NotStartedError(
                 "The client has not been started. Call `client.start()` or use "
                 "`async with`"
