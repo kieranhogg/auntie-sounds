@@ -691,6 +691,8 @@ class ScheduleItem(PlayableItem, ImageMixin):
 
     ID_IS_VERSION_PID: ClassVar[bool] = False
 
+    service_id: str | None = None
+
     @property
     def broadcast_pid(self) -> str:
         return self.id
