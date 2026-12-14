@@ -1,7 +1,7 @@
 from collections.abc import Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass, field
-from datetime import UTC
+from datetime import UTC, timedelta
 from datetime import datetime as dt
 from logging import Logger
 from typing import Annotated, Any, ClassVar, Final, Literal
@@ -598,6 +598,13 @@ class PlayableItem(BaseObject, IdentifiableMixin):
         if self.end:
             return dt.now(tz=UTC) > self.end
         return True
+
+    def elapsed_time(self, now: dt | None = None) -> timedelta | None:
+        """How far into the broadcast `now` is, None if outside it."""
+        at = now or dt.now(tz=UTC)
+        if self.start and self.end and self.start <= at < self.end:
+            return at - self.start
+        return None
 
     def post_processing(self, logger: Logger) -> None:
         # image_url is set here so process_image() below can fill in the recipe
