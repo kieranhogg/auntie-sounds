@@ -92,4 +92,4 @@ class MissingFieldsError(ParserError):
     def __init__(self, model: Any, missing: list[str]):
         self.model = model
         self.missing = missing
-        super().__init__(self.message)
+        super().__init__(f"{model.__name__} is missing {', '.join(missing)}")
