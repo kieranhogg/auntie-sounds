@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+## [3.3.2] - 2026-11-23
+* Fix: add `Container` to `SoundsTypes`
+
 ## [3.3.1] - 2026-11-23
+
 * Fix: negative time shift displayed poorly
 
 ## [3.3.0] - 2026-11-23
