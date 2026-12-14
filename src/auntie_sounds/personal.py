@@ -191,7 +191,9 @@ class PersonalService:
 
     async def get_subscriptions(self) -> list[Podcast | RadioSeries]:
         subscriptions = await self.parser.parse_container(
-            await self.requests.get_json_response(url=Endpoints.SUBSCRIBED)
+            await self.requests.get_json_response(
+                url=Endpoints.SUBSCRIBED, fetch_all_items=True
+            )
         )
         if not subscriptions or type(subscriptions) is not list:
             return []
