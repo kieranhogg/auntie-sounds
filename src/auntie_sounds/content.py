@@ -637,7 +637,12 @@ class ContentService:
         if not json_resp or not json_resp.get("data"):
             self._programme_cache.pop(pid, None)
             raise NotFoundError(f"Couldn't get item with PID {pid}")
-        return json_resp["data"][0]
+
+        programme = json_resp["data"][0]
+        has_version = bool((programme.get("availability") or {}).get("id"))
+        if not has_version and self._programme_cache.get(pid) is task:
+            del self._programme_cache[pid]
+        return programme
 
     async def _personalised(self) -> bool:
         """Whether to use the /my/ endpoints, which add the listener's progress."""
