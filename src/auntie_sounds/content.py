@@ -81,14 +81,18 @@ def _title_number(episode: EpisodeTypes) -> int | None:
     return int(match[1] or match[2])
 
 
-def number_episodes(episodes: Sequence[EpisodeTypes], complete: bool = True) -> None:
+def number_episodes(
+    episodes: Sequence[EpisodeTypes], complete: bool = True, total: int | None = None
+) -> None:
     """Set each episode's `episode_number` from its title, or release order.
 
-    Titles are used when the majority of episodes match a number and no dupes. Otherwise
-    the episodes are numbered oldest first when possible. Promos aren't numbered.
+    Titles are used when the majority of episodes match a number and no dupes.
+    Otherwise, the episodes are numbered oldest first when possible. Promos are
+    ignored.
 
     :param episodes: one season's episodes, or those of a podcast with no seasons
     :param complete: whether episodes holds every episode in the group
+    :param total: if not complete, how many episodes to fetch/number
     """
     candidates = [episode for episode in episodes if not episode.is_promo]
     parsed = [
@@ -100,9 +104,11 @@ def number_episodes(episodes: Sequence[EpisodeTypes], complete: bool = True) -> 
     if parsed and len(numbers) == len(parsed) and 2 * len(parsed) >= len(candidates):
         for episode, number in parsed:
             episode.episode_number = number
-    elif complete:
+    elif complete or total is not None:
         by_release = sorted(candidates, key=_release_order)
-        for number, episode in enumerate(by_release, start=1):
+        # Without the oldest episodes, the newest is still numbered as the total
+        first = 1 if complete or total is None else total - len(by_release) + 1
+        for number, episode in enumerate(by_release, start=first):
             episode.episode_number = number
 
 
