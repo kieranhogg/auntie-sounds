@@ -2,7 +2,15 @@
 
 ## [Unreleased]
 
+* Fix: a nested object that fails to parse is dropped instead of raising `IndexError`
+* Fix: `PersonalService.get_subscriptions` returns all programmes, instead of the first 30
+* Fix: `ContentService.get_vpid_from_pid` finds the version once an episode becomes available
+* Fix: `MissingFieldsError` can be raised for missing required fields
+* New feature: `ScheduleItem.service_id`, the service ID an item was broadcast on
+* New feature: `PlayableItem.elapsed_time`: how far through a current live item we are
+
 ## [3.3.2] - 2026-11-23
+
 * Fix: add `Container` to `SoundsTypes`
 
 ## [3.3.1] - 2026-11-23
