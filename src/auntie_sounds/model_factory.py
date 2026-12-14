@@ -523,9 +523,9 @@ def parse_nested_objects(node: SoundsTypes) -> SoundsTypes:
                     raise
                 _report_skipped(nested_object.source_key, e)
                 continue
-        setattr(
-            node,
-            nested_object.source_key,
-            out_objects if is_list else out_objects[0],
-        )
+        if is_list:
+            value = out_objects
+        else:
+            value = out_objects[0] if out_objects else None
+        setattr(node, nested_object.source_key, value)
     return node
