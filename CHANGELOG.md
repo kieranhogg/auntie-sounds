@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-14
 * Fix: a nested object that fails to parse is dropped instead of raising `IndexError`
 * Fix: `PersonalService.get_subscriptions` returns all programmes, instead of the first 30
 * Fix: `ContentService.get_vpid_from_pid` finds the version once an episode becomes available
