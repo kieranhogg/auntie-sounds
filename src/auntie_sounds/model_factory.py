@@ -4,7 +4,7 @@ from dataclasses import MISSING, fields
 from enum import StrEnum, auto, unique
 from typing import Any, ClassVar, Final, NamedTuple
 
-from auntie_sounds.exceptions import ParserError
+from auntie_sounds.exceptions import MissingFieldsError, ParserError
 from auntie_sounds.models import (
     URI,
     URN,
@@ -472,13 +472,8 @@ def convert_between_types(original_object, new_type):
     try:
         new_object = new_type(**attrs)
     except TypeError as e:
-        required = _required_fields(new_type)
-        missing = required - attrs.keys()
-        raise ParserError(
-            "Not all required fields present. "
-            f"Required fields: {required}, "
-            f"missing fields: {missing}"
-        ) from e
+        missing = _required_fields(new_type) - attrs.keys()
+        raise MissingFieldsError(model=new_type, missing=sorted(missing)) from e
     new_object = parse_nested_objects(new_object)
     return new_object
 
