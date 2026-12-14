@@ -317,3 +317,22 @@ class TestProgrammes:
         new_type, new_object = ModelFactory()._programme_episode(json_data)
         assert new_type is expected
         assert original_object == new_object
+
+
+class TestUnparseableNestedObjects:
+    def test_single_nested_object_is_left_out(self):
+        """
+        An episode whose duration has no label is parsed with duration set to None.
+
+        A single nested object that is missing a required field is left out, the
+        same as an entry in a list, so the rest of the episode is still returned.
+        """
+        episode = ModelFactory().parse_object(
+            {
+                "type": "playable_item",
+                "id": "p0000001",
+                "urn": "urn:bbc:radio:episode:m0000001",
+                "duration": {"value": 1800},
+            }
+        )
+        assert episode.duration is None
