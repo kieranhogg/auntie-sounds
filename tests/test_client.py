@@ -4,11 +4,28 @@ from yarl import URL
 
 from auntie_sounds.client import SoundsClient, _default_cookie_file
 from auntie_sounds.cookies import ID_COOKIE
+from auntie_sounds.exceptions import NotStartedError
 
 
 class TestClientLogin:
     def test_login_with_no_credentials(self):
         pass
+
+
+class TestClientNotStarted:
+    @pytest.mark.parametrize("name", sorted(SoundsClient._STARTED_ATTRS))
+    def test_access_before_start_raises_not_started(self, name):
+        with pytest.raises(NotStartedError):
+            getattr(SoundsClient(), name)
+
+    def test_unknown_attribute_raises_attribute_error(self):
+        with pytest.raises(AttributeError):
+            SoundsClient().not_a_real_attribute  # noqa: B018
+
+    async def test_all_started_attrs_exist_after_start(self, tmp_path):
+        async with SoundsClient(cookie_file_location=tmp_path / "jar") as client:
+            for name in SoundsClient._STARTED_ATTRS:
+                assert name in vars(client), name
 
 
 class TestClientCookieFileScoping:
