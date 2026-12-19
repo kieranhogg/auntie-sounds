@@ -4,6 +4,7 @@ import re
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Final
 
@@ -60,6 +61,17 @@ EPISODE_NUMBER: Final = re.compile(
     re.IGNORECASE,
 )
 
+CATCH_UP_WINDOW: Final = timedelta(days=31)
+
+
+def _is_catch_up(episode: EpisodeTypes) -> bool:
+    """Whether an episode is only kept for a short window."""
+    availability = episode.availability or {}
+    start, end = availability.get("from"), availability.get("to")
+    if not (isinstance(start, str) and isinstance(end, str)):
+        return False
+    return datetime.fromisoformat(end) - datetime.fromisoformat(start) <= CATCH_UP_WINDOW
+
 
 def _release_order(episode: EpisodeTypes) -> tuple[str, str]:
     """Sort key putting episodes in the order they came out, undated ones last.
@@ -104,7 +116,7 @@ def number_episodes(
     if parsed and len(numbers) == len(parsed) and 2 * len(parsed) >= len(candidates):
         for episode, number in parsed:
             episode.episode_number = number
-    elif complete or total is not None:
+    elif (complete or total is not None) and not any(map(_is_catch_up, candidates)):
         by_release = sorted(candidates, key=_release_order)
         # Without the oldest episodes, the newest is still numbered as the total
         first = 1 if complete or total is None else total - len(by_release) + 1
