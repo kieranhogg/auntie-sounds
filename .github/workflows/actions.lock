@@ -7,6 +7,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-python@v7.1.0'
         - 'astral-sh/setup-uv@v10.4.2'
+        - 'codecov/codecov-action@v5.5.5'
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.2'
@@ -17,6 +18,11 @@ dependencies:
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
+    'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea':
+        ref: 'v7.0.1'
+        commit: 'sha1-60a0d83039c74a4aee543508d2ffcb1c3799cdea'
+        owner_id: 44036562
+        repo_id: 205262760
     'actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405':
         ref: 'v6.2.0'
         commit: 'sha1-a309ff8b426b58ec0e2a45f0f869d46889d02405'
@@ -32,6 +38,13 @@ dependencies:
         commit: 'sha1-36300bab3f61b84e19f32b6bd26b7897f3c7e951'
         owner_id: 115962839
         repo_id: 846733598
+    'codecov/codecov-action@v5.5.5':
+        ref: 'v5.5.5'
+        commit: 'sha1-0fb7174895f61a3b6b78fc075e0cd60383518dac'
+        owner_id: 8226205
+        repo_id: 200299178
+        uses:
+            - 'actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea'
     'pypa/gh-action-pypi-publish@v1.14.3':
         ref: 'v1.14.3'
         commit: 'sha1-7245906fb61fa33a13554f9d5fb856fe61758086'
