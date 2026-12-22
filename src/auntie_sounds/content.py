@@ -104,7 +104,6 @@ def number_episodes(
 
     :param episodes: one season's episodes, or those of a podcast with no seasons
     :param complete: whether episodes holds every episode in the group
-    :param total: if not complete, how many episodes to fetch/number
     """
     candidates = [episode for episode in episodes if not episode.is_promo]
     parsed = [
@@ -116,7 +115,7 @@ def number_episodes(
     if parsed and len(numbers) == len(parsed) and 2 * len(parsed) >= len(candidates):
         for episode, number in parsed:
             episode.episode_number = number
-    elif (complete or total is not None) and not any(map(_is_catch_up, candidates)):
+    elif complete and not any(map(_is_catch_up, candidates)):
         by_release = sorted(candidates, key=_release_order)
         # Without the oldest episodes, the newest is still numbered as the total
         first = 1 if complete or total is None else total - len(by_release) + 1
