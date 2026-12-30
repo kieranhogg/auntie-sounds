@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
+* New feature: make `ContentService.release_order` public, and change its sort keys to be `datetime`s instead of
+  `string`s
+
 ## [3.4.1] - 2026-12-19
+
 * Fix: don't number episodes where it doesn't make sense to
 
 ## [3.4.0] - 2026-12-14
