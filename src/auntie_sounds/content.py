@@ -3,8 +3,9 @@ import logging
 import re
 from collections import OrderedDict, defaultdict
 from collections.abc import Iterable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from itertools import chain
 from typing import TYPE_CHECKING, Any, Final
 
@@ -53,7 +54,7 @@ MAX_CACHE_SIZE = 500
 RETRYABLE_STATUSES = frozenset({429, 500, 502, 503, 504})
 
 # Sorts after any real date, so undated episodes come last
-UNDATED: Final = "9999"
+UNDATED: Final = (datetime.max.replace(tzinfo=UTC), datetime.max.replace(tzinfo=UTC))
 
 # Matches: "1. Title", "10: Title", "Episode 5", "Case 3: Title", "#10 Title"
 EPISODE_NUMBER: Final = re.compile(
@@ -64,33 +65,20 @@ EPISODE_NUMBER: Final = re.compile(
 CATCH_UP_WINDOW: Final = timedelta(days=31)
 
 
-def _is_catch_up(episode: EpisodeTypes) -> bool:
-    """Whether an episode is only kept for a short window."""
-    availability = episode.availability or {}
-    start, end = availability.get("from"), availability.get("to")
-    if not (isinstance(start, str) and isinstance(end, str)):
-        return False
-    return datetime.fromisoformat(end) - datetime.fromisoformat(start) <= CATCH_UP_WINDOW
-
-
-def _release_order(episode: EpisodeTypes) -> tuple[str, str]:
-    """Sort key putting episodes in the order they came out, undated ones last.
-
-    An episode can have a release with no date, so they use available date. Box sets go
-    up together, so the availability a few minutes apart differentiates matching release
-    dates.
+def release_order(item: PlayableItem) -> tuple[datetime, datetime] | None:
     """
-    released = (episode.release or {}).get("date")
-    available = (episode.availability or {}).get("from")
-    available = available if isinstance(available, str) else UNDATED
-    return (released if isinstance(released, str) else available, available)
+    Return a key that sorts items by when they came out, or None for an item with no date.
 
-
-def _title_number(episode: EpisodeTypes) -> int | None:
-    title = episode.titles.entity_title
-    if title is None or (match := EPISODE_NUMBER.match(title)) is None:
+    Items released on the same day, or with no release date, are ordered by when they
+    became available.
+    """
+    available = _parse_date((item.availability or {}).get("from"))
+    released = _parse_date((item.release or {}).get("date"))
+    if released is None:
+        released = available
+    if released is None:
         return None
-    return int(match[1] or match[2])
+    return released, (released if available is None else available)
 
 
 def number_episodes(
@@ -116,7 +104,7 @@ def number_episodes(
         for episode, number in parsed:
             episode.episode_number = number
     elif complete and not any(map(_is_catch_up, candidates)):
-        by_release = sorted(candidates, key=_release_order)
+        by_release = sorted(candidates, key=_release_or_last)
         # Without the oldest episodes, the newest is still numbered as the total
         first = 1 if complete or total is None else total - len(by_release) + 1
         for number, episode in enumerate(by_release, start=first):
@@ -143,10 +131,8 @@ def assign_seasons(
     for episode in episodes:
         by_series[episode.series_pid].append(episode)
 
-    def first_release(season: Season) -> tuple[str, str]:
-        return min(
-            map(_release_order, season.sub_items or ()), default=(UNDATED, UNDATED)
-        )
+    def first_release(season: Season) -> tuple[datetime, datetime]:
+        return min(map(_release_or_last, season.sub_items or ()), default=UNDATED)
 
     for season in podcast.seasons:
         # Container.pid isn't populated from the urn, so use item_id
@@ -163,6 +149,39 @@ def assign_seasons(
     )
     # anything left matched no season (including series_pid=None)
     podcast.sub_items = list(chain.from_iterable(by_series.values())) or None
+
+
+def _parse_date(value: object) -> datetime | None:
+    """Return an API date string as a datetime, or None if it isn't one."""
+    if isinstance(value, str):
+        with suppress(ValueError):
+            return datetime.fromisoformat(value)
+    return None
+
+
+def _is_catch_up(episode: EpisodeTypes) -> bool:
+    """Whether an episode is only kept for a short window."""
+    availability = episode.availability or {}
+    start, end = (
+        _parse_date(availability.get("from")),
+        _parse_date(availability.get("to")),
+    )
+    if start is None or end is None:
+        return False
+    return (end - start) <= CATCH_UP_WINDOW
+
+
+def _release_or_last(episode: EpisodeTypes) -> tuple[datetime, datetime]:
+    """Return an episode's release order, or UNDATED for an episode with no date."""
+    order = release_order(episode)
+    return UNDATED if order is None else order
+
+
+def _title_number(episode: EpisodeTypes) -> int | None:
+    title = episode.titles.entity_title
+    if title is None or (match := EPISODE_NUMBER.match(title)) is None:
+        return None
+    return int(match[1] or match[2])
 
 
 def _is_retryable(e: SoundsException) -> bool:
