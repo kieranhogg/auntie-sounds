@@ -1,16 +1,14 @@
 name: Release
-run-name: >-
-  ${{ github.ref_name == 'main' && 'Beta release'
-      || format('Stable release ({0} bump)', inputs.bump) }}
+run-name: Release from ${{ github.ref_name }} (${{ inputs.bump }} bump)
 
 on:
   workflow_dispatch:
     inputs:
       bump:
-        description: Version bump level
+        description: Version bump level ("beta" is the next beta of a version already in beta)
         required: true
         type: choice
-        options: [ patch, minor, major, stable, beta ]
+        options: [ patch, minor, major, stable, beta, patch beta, minor beta, major beta ]
         default: patch
 
 permissions: {}
@@ -27,7 +25,7 @@ jobs:
 
   stable_release:
     needs: ci
-    if: github.ref == 'refs/heads/stable'
+    if: ${{ !endsWith(inputs.bump, 'beta') }}
     runs-on: ubuntu-latest
     permissions:
       # Push the release commit and tag, and create the GitHub release
@@ -40,7 +38,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: stable
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - uses: astral-sh/setup-uv@v10.4.2
@@ -75,7 +73,7 @@ jobs:
           git add pyproject.toml uv.lock CHANGELOG.md
           git commit -m "chore: release v${{ steps.v.outputs.version }}"
           git tag "v${{ steps.v.outputs.version }}"
-          git push origin stable
+          git push origin HEAD
           git push origin "v${{ steps.v.outputs.version }}"
 
       - name: Build
@@ -99,14 +97,14 @@ jobs:
 
   beta_release:
     needs: ci
-    if: github.ref == 'refs/heads/main'
+    if: ${{ endsWith(inputs.bump, 'beta') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7.0.1
         with:
-          ref: main
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
 
       - uses: astral-sh/setup-uv@v10.4.2
@@ -118,8 +116,10 @@ jobs:
         run: uv sync --locked --all-extras --dev
 
       - name: Bump version (Beta)
-        run: |
-          uv version --bump beta
+        env:
+          BUMP: ${{ inputs.bump }}
+        # "minor beta" becomes "--bump minor --bump beta"
+        run: uv version --bump ${BUMP// / --bump }
 
       - name: Read new version
         id: v
@@ -141,7 +141,7 @@ jobs:
           git add pyproject.toml uv.lock CHANGELOG.md
           git commit -m "chore: beta release v${{ steps.v.outputs.version }}"
           git tag "v${{ steps.v.outputs.version }}"
-          git push origin main
+          git push origin HEAD
           git push origin "v${{ steps.v.outputs.version }}"
 
       - name: Build
