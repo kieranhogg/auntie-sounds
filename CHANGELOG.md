@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+## [3.5.0] - 2026-12-31
 * New feature: make `ContentService.release_order` public, and change its sort keys to be `datetime`s instead of
   `string`s
 
