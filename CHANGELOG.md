@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+## [3.5.2] - 2027-01-01
 * Fix: change episode ordering to only be used when titles are numbered
 
 ## [3.5.1] - 2027-01-01
