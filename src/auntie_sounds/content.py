@@ -84,14 +84,12 @@ def release_order(item: PlayableItem) -> tuple[datetime, datetime] | None:
 def number_episodes(
     episodes: Sequence[EpisodeTypes], complete: bool = True, total: int | None = None
 ) -> None:
-    """Set each episode's `episode_number` from its title, or release order.
+    """Set each episode's `episode_number` from its title.
 
-    Titles are used when the majority of episodes match a number and no dupes.
-    Otherwise, the episodes are numbered oldest first when possible. Promos are
-    ignored.
+    Only used when at least half of the episodes have a number, and no dupes.
+    Otherwise, the BBC hasn't numbered them and they're ignored. Promos are ignored.
 
     :param episodes: one season's episodes, or those of a podcast with no seasons
-    :param complete: whether episodes holds every episode in the group
     """
     candidates = [episode for episode in episodes if not episode.is_promo]
     parsed = [
@@ -100,14 +98,8 @@ def number_episodes(
         if (number := _title_number(episode)) is not None
     ]
     numbers = {number for _, number in parsed}
-    if parsed and len(numbers) == len(parsed) and 2 * len(parsed) >= len(candidates):
+    if len(numbers) == len(parsed) and 2 * len(parsed) >= len(candidates):
         for episode, number in parsed:
-            episode.episode_number = number
-    elif complete and not any(map(_is_catch_up, candidates)):
-        by_release = sorted(candidates, key=_release_or_last)
-        # Without the oldest episodes, the newest is still numbered as the total
-        first = 1 if complete or total is None else total - len(by_release) + 1
-        for number, episode in enumerate(by_release, start=first):
             episode.episode_number = number
 
 
@@ -358,10 +350,8 @@ class ContentService:
                 else [episodes]
             )
 
-            # Prevent incomplete seasons due to maximum limit affecting the numbering of
-            # other seasons
-            for group in filter(None, groups):
-                number_episodes(group, complete=complete or group[-1] is not episodes[-1])
+            for group in groups:
+                number_episodes(group)
         return podcast
 
     async def get_podcast_episodes(

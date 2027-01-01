@@ -108,25 +108,6 @@ class TestEpisodeNumbers:
         number_episodes(episodes)
         assert [e.episode_number for e in episodes] == [None, 1, 2, 10, None]
 
-    def test_unnumbered_titles_fall_back_to_release_order(self):
-        """Newest first, as a flat feed comes back."""
-        episodes = [
-            _titled("The Final Problem: Part Two", "2026-04-23T00:00:00Z"),
-            _titled("The Final Problem: Part One", "2026-04-16T00:00:00Z"),
-            _titled("A Case of Identity: Part One", "2026-03-05T00:00:00Z"),
-        ]
-        number_episodes(episodes)
-        assert [e.episode_number for e in episodes] == [3, 2, 1]
-
-    def test_repeated_title_numbers_fall_back_to_release_order(self):
-        """A bonus episode shares its number with the episode it follows."""
-        episodes = [
-            _titled("Episode 1 with Ed Gamble", "2025-10-08T00:00:00Z"),
-            _titled("Episode 1 BONUS", "2025-10-09T00:00:00Z"),
-        ]
-        number_episodes(episodes)
-        assert [e.episode_number for e in episodes] == [1, 2]
-
     def test_partial_list_is_not_numbered_by_release_order(self):
         episodes = [_titled("Unnumbered", "2026-04-23T00:00:00Z")]
         number_episodes(episodes, complete=False)
