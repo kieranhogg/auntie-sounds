@@ -357,8 +357,11 @@ class ContentService:
                 if podcast.seasons
                 else [episodes]
             )
-            for group in groups:
-                number_episodes(group, complete=complete)
+
+            # Prevent incomplete seasons due to maximum limit affecting the numbering of
+            # other seasons
+            for group in filter(None, groups):
+                number_episodes(group, complete=complete or group[-1] is not episodes[-1])
         return podcast
 
     async def get_podcast_episodes(
