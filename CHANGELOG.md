@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
+* Fix: change episode ordering to only be used when titles are numbered
+
 ## [3.5.1] - 2027-01-01
-* Fix: Prevent incomplete seasons affecting the numbering of other seasons
+
+* Fix: prevent incomplete seasons affecting the numbering of other seasons
 
 ## [3.5.0] - 2026-12-31
 
